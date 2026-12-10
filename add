@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# add-pub-keys.sh
+#
+# Merge every ~/.ssh/*.pub public key into ~/.ssh/ssh/authorized_keys,
+# skipping any key that is already present. Idempotent: running it more
+# than once will never create duplicate entries.
+#
+# A key is identified by its key material (the base64 blob), so the same
+# key with a different comment is still recognized as "already present".
+#
+set -euo pipefail
+
+SSH_DIR="${HOME}/.ssh"
+TARGET="${SSH_DIR}/ssh/authorized_keys"
+
+# Ensure the target exists with safe permissions.
+mkdir -p "$(dirname "$TARGET")"
+[ -e "$TARGET" ] || : > "$TARGET"
+chmod 600 "$TARGET"
+
+added=0
+skipped=0
+
+for pub in "$SSH_DIR"/*.pub; do
+    # Skip if the glob didn't match any file.
+    [ -e "$pub" ] || continue
+
+    # Validate that this is a readable public key (if ssh-keygen is available).
+    if command -v ssh-keygen >/dev/null 2>&1; then
+        if ! ssh-keygen -l -f "$pub" >/dev/null 2>&1; then
+            echo "WARN: skipping $pub (not a valid public key)" >&2
+            continue
+        fi
+    fi
+
+    # Key material (2nd field = base64 blob) is the identity.
+    key=$(awk '{print $2; exit}' "$pub")
+
+    if [ -z "$key" ]; then
+        echo "WARN: skipping $pub (no key material found)" >&2
+        continue
+    fi
+
+    # Skip if this key is already authorized.
+    if grep -qF -- "$key" "$TARGET"; then
+        echo "SKIP: $pub (already in authorized_keys)"
+        skipped=$((skipped + 1))
+        continue
+    fi
+
+    # Append the full key line (type + material + comment), trimmed.
+    line=$(head -n1 "$pub" | sed 's/[[:space:]]*$//')
+    printf '%s\n' "$line" >> "$TARGET"
+    echo "ADD:  $pub"
+    added=$((added + 1))
+done
+
+echo
+echo "Done: $added added, $skipped skipped."
