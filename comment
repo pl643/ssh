@@ -1,3 +1,9 @@
-git diff
+clear
+echo --------
+echo git diff
+echo --------
+echo Enter comment for \"git add -m \$\"$comments\"
+
+echo --------
 echo git add .
-echo enter git add -m "comment"
+echo --------
