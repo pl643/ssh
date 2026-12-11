@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+# Resolve the repo root from the script's own location and cd there,
+# so the push works even when invoked from a different directory.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
+
+if [ "$(pwd)" != "$REPO_ROOT" ]; then
+    echo "Not in repo directory; cd into $REPO_ROOT"
+fi
+
+cd "$REPO_ROOT"
+git push https://pl643@github.com/pl643/ssh.git main
