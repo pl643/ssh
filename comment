@@ -1,0 +1,3 @@
+git diff
+echo git add .
+echo enter git add -m "comment"

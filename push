@@ -11,4 +11,17 @@ if [ "$(pwd)" != "$REPO_ROOT" ]; then
 fi
 
 cd "$REPO_ROOT"
-git push https://pl643@github.com/pl643/ssh.git main
+
+GH_USER=pl643
+
+if [ -z "${GH_TOKEN:-}" ]; then
+    read -rsp "Enter GitHub token (GH_TOKEN not set): " GH_TOKEN || true
+    echo
+fi
+
+if [ -z "${GH_TOKEN}" ]; then
+    echo "No token entered; aborting." >&2
+    exit 1
+fi
+
+git push https://${GH_USER}:${GH_TOKEN}@github.com/${GH_USER}/ssh.git main
